@@ -623,22 +623,23 @@ def main():
 
     verificar_configuracao()
 
-    for indice, cidade in enumerate(CIDADES):
+    try:
+        for indice, cidade in enumerate(CIDADES):
 
-        importar_cidade(cidade)
+            importar_cidade(cidade)
 
-        if indice < len(CIDADES) - 1:
-            time.sleep(8)
+            if indice < len(CIDADES) - 1:
+                time.sleep(8)
 
-    print("\nIMPORTAÇÃO FINALIZADA!")
+        print("\nIMPORTAÇÃO FINALIZADA!")
+    finally:
+        campos = ["cidade", "nome", "osm_type", "osm_id", "resultado", "motivo"]
+        with open(RELATORIO_PATH, "w", newline="", encoding="utf-8-sig") as arquivo:
+            escritor = csv.DictWriter(arquivo, fieldnames=campos)
+            escritor.writeheader()
+            escritor.writerows(RELATORIO)
 
-    campos = ["cidade", "nome", "osm_type", "osm_id", "resultado", "motivo"]
-    with open(RELATORIO_PATH, "w", newline="", encoding="utf-8-sig") as arquivo:
-        escritor = csv.DictWriter(arquivo, fieldnames=campos)
-        escritor.writeheader()
-        escritor.writerows(RELATORIO)
-
-    print("Relatório salvo em:", RELATORIO_PATH)
+        print("Relatório salvo em:", RELATORIO_PATH)
 
 
 if __name__ == "__main__":
