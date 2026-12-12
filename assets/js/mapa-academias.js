@@ -21,12 +21,35 @@ window.FOTO_PADRAO = window.FOTO_PADRAO || "data:image/svg+xml;utf8," + encodeUR
   "<text x='200' y='200' font-family='Arial,sans-serif' font-size='16' text-anchor='middle' fill='#4E6A96'>Foto em breve</text></svg>"
 );
 
+function escaparHtmlMapa(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[caractere]));
+}
+
+function urlImagemSegura(valor) {
+  const texto = String(valor || "").trim();
+  if (/^data:image\/svg\+xml[;,]/i.test(texto)) return texto;
+  try {
+    const url = new URL(texto, window.location.href);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+  } catch (_) {
+    // Usa a imagem padrão quando a URL não for válida.
+  }
+  return FOTO_PADRAO;
+}
+
 function criarMapaAcademias(containerId, academias) {
   const CENTRO_PADRAO = [-16.7282, -43.8578]; // Montes Claros, aproximado
 
-  const academiasComCoordenadas = (academias || []).filter(
-    (a) => a.coordenadas && a.coordenadas.lat != null && a.coordenadas.lng != null
-  );
+  const academiasComCoordenadas = (academias || []).filter((academia) => {
+    const coordenadas = academia && academia.coordenadas;
+    return coordenadas &&
+      Number.isFinite(Number(coordenadas.lat)) &&
+      Number.isFinite(Number(coordenadas.lng)) &&
+      Math.abs(Number(coordenadas.lat)) <= 90 &&
+      Math.abs(Number(coordenadas.lng)) <= 180;
+  });
 
   const mapa = L.map(containerId).setView(CENTRO_PADRAO, 13);
 
@@ -40,17 +63,21 @@ function criarMapaAcademias(containerId, academias) {
   }
 
   const marcadores = academiasComCoordenadas.map((academia) => {
-    // Prioridade no pino: logo (se tiver) > foto principal > placeholder.
-    // A logo usa fundo branco + "contain" (pra não cortar), já a foto usa
-    // "cover" (preenche o círculo todo) — por isso a classe extra.
     const usaLogo = !!academia.logo;
-    const imagemPino = academia.logo || academia.foto || FOTO_PADRAO;
+    const imagemPino = urlImagemSegura(academia.logo || academia.foto || FOTO_PADRAO);
+    const nome = String(academia.nome || "Academia");
+    const bairro = String(academia.bairro || "");
+    const academiaId = encodeURIComponent(String(academia.id ?? ""));
+    const notaValor = Number(academia.avaliacao);
+    const nota = Number.isFinite(notaValor) && notaValor > 0
+      ? `⭐ ${notaValor.toFixed(1).replace(".", ",")}`
+      : "";
 
     const icone = L.divIcon({
       className: "pinAcademiaWrapper",
       html: `
         <div class="pinAcademia${usaLogo ? " pinComLogo" : ""}">
-          <img src="${imagemPino}" alt="${academia.nome}">
+          <img src="${escaparHtmlMapa(imagemPino)}" alt="${escaparHtmlMapa(nome)}">
         </div>
       `,
       iconSize: [48, 58],
@@ -58,17 +85,16 @@ function criarMapaAcademias(containerId, academias) {
       popupAnchor: [0, -56]
     });
 
-    const marcador = L.marker([academia.coordenadas.lat, academia.coordenadas.lng], { icon: icone }).addTo(mapa);
-
-    const nota = academia.avaliacao
-      ? `⭐ ${Number(academia.avaliacao).toFixed(1).replace(".", ",")}`
-      : "";
+    const marcador = L.marker(
+      [Number(academia.coordenadas.lat), Number(academia.coordenadas.lng)],
+      { icon: icone }
+    ).addTo(mapa);
 
     marcador.bindPopup(`
       <div class="popupAcademia">
-        <strong>${academia.nome}</strong>
-        <p>${academia.bairro || ""}${nota ? " · " + nota : ""}</p>
-        <a href="academia.html?id=${academia.id}">Ver detalhes →</a>
+        <strong>${escaparHtmlMapa(nome)}</strong>
+        <p>${escaparHtmlMapa(bairro)}${nota ? " · " + nota : ""}</p>
+        <a href="academia.html?id=${academiaId}">Ver detalhes →</a>
       </div>
     `);
 
@@ -76,9 +102,6 @@ function criarMapaAcademias(containerId, academias) {
   });
 
   if (marcadores.length === 1) {
-    // Com um pino só, fitBounds deixaria o zoom exagerado (dá zoom
-    // máximo num "retângulo" de tamanho zero). Centraliza direto
-    // nele com um zoom que ainda mostra o entorno do bairro.
     mapa.setView(marcadores[0].getLatLng(), 16);
   } else {
     const grupo = L.featureGroup(marcadores);
