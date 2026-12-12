@@ -85,3 +85,62 @@ A publicação não equivale a enriquecimento completo. As prioridades seguintes
 5. Monitorar divergências entre endereços, filiais e nomes comerciais antes de fundir registros.
 
 **Importante:** a verificação do banco, das permissões e da CI foi concluída. Não foi possível confirmar a renderização final do GitHub Pages por acesso HTTP externo nesta sessão; o código está no `main`, mas a checagem visual do domínio publicado deve ser feita em navegador.
+
+---
+
+## Enriquecimento visual, Instagram e localização — 12/12/2026
+
+Esta seção atualiza os números da auditoria inicial acima, após o trabalho de enriquecimento.
+
+### Estado atual do catálogo
+
+Consulta de conferência ao Supabase:
+- 229 academias publicadas e 2 rascunhos retidos.
+- **52 de 229** com Instagram confirmado (Janaúba: 8; Montes Claros: 44? Verificar contagem por cidade: relatório de conferência retornou Janaúba 8 e Montes Claros 43, total de 51 antes da última inclusão do Instagram da Academia Performance; o total atual de 52 é o valor global após a inclusão).
+- **5 unidades** com coordenadas geográficas específicas: Fox Trainner, Focco Academia Sports, Panobianco, Cross Training Delfino e Cosmo Fit.
+- **19 unidades com imagem de capa**, **18 unidades com galeria** e **32 imagens somadas nas galerias**.
+- 229 registros continuam com link de localização no Maps.
+- Nenhuma coordenada inválida foi encontrada.
+
+Os perfis Instagram só são apresentados como oficiais quando há correspondência de unidade/fonte. Nas demais fichas, o cartão apresenta um atalho de busca do nome + cidade no Instagram/Google, sem inventar um perfil.
+
+### Recursos adicionados ao site
+
+- Botão “Usar minha localização”, acionado apenas por clique e sujeito à permissão do navegador.
+- A posição do visitante permanece no navegador; não é enviada nem gravada no Supabase.
+- Distância calculada em linha reta para unidades com coordenadas exatas, com opção “Mais próximas de mim”.
+- Botão “Como chegar”: abre rota no Google Maps com coordenadas quando disponíveis; sem coordenadas, procura o estabelecimento pelo nome e endereço.
+- Instagram oficial ou atalho de pesquisa quando o perfil ainda não foi confirmado.
+- Mapa e lista de locais sem pino exato nas duas páginas de cidade.
+- Imagem padrão ilustrada com identificação explícita quando a unidade não tem foto.
+- Fallback visual quando uma imagem externa não carrega.
+
+### Fontes e cautela de localização
+
+As fotos novas foram obtidas de galerias públicas associadas a unidades específicas, incluindo páginas oficiais de parceiros Wellhub/TotalPass e páginas de diretórios locais. A associação foi feita por nome comercial e endereço/número; a fonte foi registrada em `origem_dados` no cadastro. As fotos de diretórios não devem ser descritas como material oficial da própria academia.
+
+Três coordenadas foram acrescentadas individualmente após cruzar endereço e fonte:
+- Panobianco — Rua Mestre Janjão, 300, Montes Claros.
+- Cross Training Delfino — Av./Rua Neco Delfino, 1034, Montes Claros.
+- Cosmo Fit — Rua Porto Rico, 214, Montes Claros.
+
+As coordenadas anteriores de Fox Trainner e Focco Academia Sports foram mantidas. A distância apresentada é **em linha reta**, não a quilometragem de um trajeto rodoviário. O botão “Como chegar” encaminha ao Google Maps para calcular a rota.
+
+### Limite da base cartográfica
+
+O workflow de enriquecimento OpenStreetMap foi executado com sucesso no run `49001229298`, mas a cobertura da fonte estava incompleta:
+- Montes Claros: 4 objetos retornados, sem correspondência de unidade nomeada/endereço completo que pudesse ser associada com segurança.
+- Janaúba: 0 objetos retornados.
+- Nenhuma coordenada foi atribuída por essa execução automática.
+- Nenhuma academia nova foi inserida, porque o workflow foi executado com `CRIAR_NOVOS_RASCUNHOS=false`.
+
+Portanto, 224 das 229 academias ainda não têm coordenadas exatas. O mapa mantém essas unidades em uma lista de endereços; o site não coloca pinos aproximados no centro da cidade.
+
+### Validação e publicação
+
+- Código integrado à branch `main`.
+- CI de validação no commit `6d0d5b71aff882b0f1c95ffaf088fc668108c04b`: sucesso (run `49001229524`).
+- Enriquecimento OSM: execução concluída com sucesso, mas sem correspondências suficientes (run `49001229298`).
+- GitHub Pages: build e deployment concluídos com sucesso para esse commit (run `49001228979`).
+
+O trabalho visual/localização foi aplicado ao banco e ao código. A inspeção visual manual em dispositivo real (incluindo concessão de localização) ainda é recomendada; o cálculo em linha reta só pode ser exercitado quando o visitante autorizar o navegador.
