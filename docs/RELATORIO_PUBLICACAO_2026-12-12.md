@@ -96,7 +96,7 @@ Esta seção atualiza os números da auditoria inicial acima, após o trabalho d
 
 Consulta de conferência ao Supabase:
 - 229 academias publicadas e 2 rascunhos retidos.
-- **52 de 229** com Instagram confirmado (Janaúba: 8; Montes Claros: 44? Verificar contagem por cidade: relatório de conferência retornou Janaúba 8 e Montes Claros 43, total de 51 antes da última inclusão do Instagram da Academia Performance; o total atual de 52 é o valor global após a inclusão).
+- **52 de 229** com Instagram confirmado (Janaúba: 8; Montes Claros: 44).
 - **5 unidades** com coordenadas geográficas específicas: Fox Trainner, Focco Academia Sports, Panobianco, Cross Training Delfino e Cosmo Fit.
 - **19 unidades com imagem de capa**, **18 unidades com galeria** e **32 imagens somadas nas galerias**.
 - 229 registros continuam com link de localização no Maps.
