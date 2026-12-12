@@ -1,0 +1,6 @@
+# Supabase CLI configuration for BuscaAcademias.
+# This file contains no credentials or database passwords.
+project_id = "bsihmwcnixszgiaovbnf"
+
+[db]
+major_version = 17
