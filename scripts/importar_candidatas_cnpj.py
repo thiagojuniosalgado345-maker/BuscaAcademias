@@ -416,6 +416,9 @@ def consultar_cnpjs_existentes(cnpjs, headers):
 
     existentes = set()
 
+    if not cnpjs:
+        return existentes
+
     endpoint = (
         f"{SUPABASE_URL}/rest/v1/"
         f"{TABELA_SUPABASE}"
