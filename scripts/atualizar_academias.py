@@ -162,7 +162,7 @@ def normalizar_url_instagram(valor):
         return f"https://www.instagram.com/{texto}/"
     if not texto.startswith(("https://", "http://")):
         texto = "https://" + texto
-    if not re.match(r"^https?://(www\\.)?instagram\\.com/", texto, re.I):
+    if not re.match(r"^https?://(www\.)?instagram\.com/", texto, re.I):
         return ""
     return texto
 
