@@ -413,6 +413,14 @@ function renderizarLista(lista) {
       </div>
     `;
 
+    const imagemCapa = card.querySelector(".fotoAcademia img");
+    imagemCapa?.addEventListener("error", () => {
+      if (imagemCapa.src !== window.FOTO_PADRAO) {
+        imagemCapa.src = window.FOTO_PADRAO;
+        imagemCapa.dataset.placeholder = "true";
+      }
+    }, { once: true });
+
     container.insertBefore(card, semResultado);
   });
 
