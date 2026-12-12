@@ -70,7 +70,6 @@ function criarMapaAcademias(containerId, academias) {
             ${semCoordenadas.map((academia) => {
               const nome = escaparHtmlMapa(academia.nome || "Estabelecimento");
               const endereco = escaparHtmlMapa(academia.endereco || academia.bairro || "Endereço cadastrado");
-              const url = urlImagemSegura; // mantém o escopo sem confiar em HTML externo
               const maps = String(academia.mapsUrl || "");
               let href = "";
               try {
