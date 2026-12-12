@@ -96,13 +96,13 @@ Esta seção atualiza os números da auditoria inicial acima, após o trabalho d
 
 Consulta de conferência ao Supabase:
 - 229 academias publicadas e 2 rascunhos retidos.
-- **53 de 229** com Instagram confirmado (Janaúba: 9; Montes Claros: 44).
+- **57 de 229** com Instagram confirmado (Janaúba: 9; Montes Claros: 48).
 - **5 unidades** com coordenadas geográficas específicas: Fox Trainner, Focco Academia Sports, Panobianco, Cross Training Delfino e Cosmo Fit.
-- **19 unidades com imagem de capa**, **18 unidades com galeria** e **32 imagens somadas nas galerias**.
+- **22 unidades com imagem de capa**, **21 unidades com galeria** e **47 imagens somadas nas galerias**.
 - 229 registros continuam com link de localização no Maps.
 - Nenhuma coordenada inválida foi encontrada.
 
-Os perfis Instagram só são apresentados como oficiais quando há correspondência de unidade/fonte. Nas demais fichas, o cartão apresenta um atalho de busca do nome + cidade no Instagram/Google, sem inventar um perfil.
+Os perfis Instagram só são apresentados como oficiais quando há correspondência de unidade/fonte. Nas demais fichas, o cartão apresenta um atalho de busca do nome + cidade no Instagram/Google, sem inventar um perfil. Nesta revisão foram adicionados, entre outros, `@gymprimejanauba`, `@academiafiqueemformamoc`, `@academia_inovefit`, `@movimentogenuinatraining` e `@crossfitzero38`, cada um associado a página oficial/parceiro com endereço correspondente.
 
 ### Recursos adicionados ao site
 
@@ -117,7 +117,7 @@ Os perfis Instagram só são apresentados como oficiais quando há correspondên
 
 ### Fontes e cautela de localização
 
-As fotos novas foram obtidas de galerias públicas associadas a unidades específicas, incluindo páginas oficiais de parceiros Wellhub/TotalPass e páginas de diretórios locais. A associação foi feita por nome comercial e endereço/número; a fonte foi registrada em `origem_dados` no cadastro. As fotos de diretórios não devem ser descritas como material oficial da própria academia. A disponibilidade pública do arquivo não comprova licença de republicação: antes de uso comercial, confirme os termos do parceiro/diretório ou obtenha autorização da academia. O ideal é substituir progressivamente por fotos fornecidas diretamente pelas unidades.
+As fotos novas foram obtidas de galerias públicas associadas a unidades específicas, incluindo páginas oficiais de parceiros Wellhub/TotalPass e páginas de diretórios locais. A associação foi feita por nome comercial e endereço/número; a fonte foi registrada em `origem_dados` no cadastro. As fotos de diretórios não devem ser descritas como material oficial da própria academia. A disponibilidade pública do arquivo não comprova licença de republicação: antes de uso comercial, confirme os termos do parceiro/diretório ou obtenha autorização da academia. O ideal é substituir progressivamente por fotos fornecidas diretamente pelas unidades. Nesta rodada também foram adicionadas galerias oficiais TotalPass da I9 (5 imagens) e Movimento Genuína (7 imagens), além de 3 imagens da seção de estrutura do site oficial CrossFit Zero38. O total acumulado atual considera 47 imagens nas 21 galerias.
 
 Três coordenadas foram acrescentadas individualmente após cruzar endereço e fonte:
 - Panobianco — Rua Mestre Janjão, 300, Montes Claros.
