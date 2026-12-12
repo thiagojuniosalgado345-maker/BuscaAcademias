@@ -27,6 +27,7 @@ jobs:
       - name: Verificar sintaxe JavaScript
         run: |
           node --check assets/js/academias.js
+          node --check assets/js/academia-perfil.js
           node --check assets/js/mapa-academias.js
           node --check assets/js/mapa-pagina.js
 
