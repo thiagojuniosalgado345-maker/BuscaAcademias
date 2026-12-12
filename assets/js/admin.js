@@ -176,9 +176,26 @@ function mostrarLogin() {
 }
 
 async function mostrarPainel(usuario) {
+  let usuarioAtual = usuario;
+
+  // A role fica em app_metadata (não editável pelo usuário). Atualiza o JWT
+  // uma vez para aceitar a role que foi atribuída no servidor.
+  if (!usuarioAtual || usuarioAtual.app_metadata?.role !== "admin") {
+    const { data, error } = await supabaseClient.auth.refreshSession();
+    if (!error && data && data.user) usuarioAtual = data.user;
+  }
+
+  if (!usuarioAtual || usuarioAtual.app_metadata?.role !== "admin") {
+    await supabaseClient.auth.signOut();
+    mostrarLogin();
+    $("loginErro").textContent = "Esta conta não tem permissão de administrador no BuscaAcademias.";
+    return;
+  }
+
+  $("loginErro").textContent = "";
   $("telaLogin").hidden = true;
   $("telaPainel").hidden = false;
-  $("usuarioLogado").textContent = usuario && usuario.email ? usuario.email : "";
+  $("usuarioLogado").textContent = usuarioAtual.email || "";
   await carregarLista();
 }
 
@@ -274,9 +291,13 @@ function renderizarLista() {
 
   $("listaAdmin").innerHTML = filtradas.map((a) => {
     const pendencias = pendenciasDaAcademia(a);
-    const chips = pendencias.length
+    const statusPublicacao = a.publicado
+      ? `<span class="chip completo">✓ publicado no site</span>`
+      : `<span class="chip">rascunho · não aparece no site</span>`;
+    const chipsPendencias = pendencias.length
       ? pendencias.map((p) => `<span class="chip">${escaparHtml(p)}</span>`).join("")
       : `<span class="chip completo">✓ cadastro completo</span>`;
+    const chips = statusPublicacao + chipsPendencias;
     const nota = a.avaliacao != null && a.numero_avaliacoes
       ? ` · ⭐ ${Number(a.avaliacao).toFixed(1).replace(".", ",")} (${a.numero_avaliacoes})`
       : "";
@@ -411,6 +432,7 @@ function abrirFormulario(academia) {
   $("f_nome").value = a.nome || "";
   $("f_bairro").value = a.bairro || "";
   $("f_endereco").value = a.endereco || "";
+  $("f_publicado").value = a.publicado === true ? "true" : "false";
   $("f_whatsapp").value = a.whatsapp || "";
   $("f_instagram").value = a.instagram || "";
   $("f_site").value = a.site || "";
@@ -730,6 +752,7 @@ function lerFormulario() {
   const registro = {
     cidade,
     nome,
+    publicado: $("f_publicado").value === "true",
     bairro: $("f_bairro").value.trim() || null,
     endereco: $("f_endereco").value.trim() || null,
     whatsapp: whatsapp || null,
