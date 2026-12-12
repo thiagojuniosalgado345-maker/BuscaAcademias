@@ -248,6 +248,11 @@ function renderizarPerfil(academia) {
   const fotoCapa = document.getElementById("fotoCapa");
   fotoCapa.src = urlImagemPerfilSegura(academia.foto);
   fotoCapa.alt = String(academia.nome || "Academia");
+  fotoCapa.addEventListener("error", () => {
+    if (fotoCapa.src !== window.FOTO_PADRAO) {
+      fotoCapa.src = window.FOTO_PADRAO;
+    }
+  }, { once: true });
 
   const status = calcularStatus(academia.horarios);
   const statusEl = document.getElementById("statusAcademia");
@@ -401,6 +406,9 @@ function renderizarPerfil(academia) {
       imagem.src = url;
       imagem.alt = String(academia.nome || "Academia");
       imagem.loading = "lazy";
+      imagem.addEventListener("error", () => {
+        if (imagem.src !== window.FOTO_PADRAO) imagem.src = window.FOTO_PADRAO;
+      }, { once: true });
       galeriaEl.appendChild(imagem);
     });
   } else {
