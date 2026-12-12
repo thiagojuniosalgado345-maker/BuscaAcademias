@@ -65,6 +65,13 @@ def fetch_existing(session):
             },
             timeout=TIMEOUT,
         )
+        if response.status_code == 526:
+            raise RuntimeError(
+                "Supabase/Cloudflare retornou HTTP 526 (certificado TLS inválido na origem). "
+                "A importação foi interrompida antes de inserir qualquer parceiro. "
+                "Verifique a infraestrutura/domínio do projeto Supabase; não repita "
+                "a execução até a conectividade ser restabelecida."
+            )
         response.raise_for_status()
         existing.extend(response.json())
     return existing
