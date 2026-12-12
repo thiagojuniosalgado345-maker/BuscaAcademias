@@ -802,6 +802,22 @@ async function salvarAcademia(evento) {
     return;
   }
 
+  // A aprovação é deliberada: um rascunho só pode ser publicado depois
+  // que endereço e coordenadas tiverem sido conferidos no painel.
+  const publicandoAgora = registro.publicado && (!editando || editando.publicado !== true);
+  if (publicandoAgora) {
+    const faltantes = [];
+    if (!String(registro.endereco || "").trim()) faltantes.push("endereço completo");
+    if (registro.latitude == null || registro.longitude == null) faltantes.push("latitude e longitude");
+    if (faltantes.length) {
+      mostrarMensagemForm(
+        "Antes de publicar, complete e confira: " + faltantes.join(" e ") + ".",
+        "erro"
+      );
+      return;
+    }
+  }
+
   salvando = true;
   $("btnSalvar").disabled = true;
   const eraNova = !editando;
