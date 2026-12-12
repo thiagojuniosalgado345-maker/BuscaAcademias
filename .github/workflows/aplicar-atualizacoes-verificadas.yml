@@ -1,6 +1,11 @@
 name: Aplicar atualizações verificadas no catálogo
 
 on:
+  push:
+    paths:
+      - 'data/atualizacoes-verificadas.json'
+      - 'scripts/aplicar_atualizacoes_verificadas.py'
+      - '.github/workflows/aplicar-atualizacoes-verificadas.yml'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -21,7 +26,7 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      DRY_RUN: ${{ inputs.dry_run == 'false' && 'false' || 'true' }}
+      DRY_RUN: ${{ github.event_name == 'push' && 'false' || (inputs.dry_run == 'false' && 'false' || 'true') }}
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
