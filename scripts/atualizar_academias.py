@@ -303,7 +303,7 @@ def buscar_cadastradas(slug):
         params={
             "select": (
                 "id,cidade,nome,bairro,endereco,latitude,"
-                "longitude,site,whatsapp,modalidades,"
+                "longitude,site,whatsapp,telefone,categoria,modalidades,"
                 "osm_type,osm_id,origem_dados"
             ),
             "cidade": f"eq.{slug}",
@@ -350,6 +350,8 @@ def atualizar_registro(registro, dados, cadastro_manual=False):
             "longitude",
             "site",
             "whatsapp",
+            "telefone",
+            "categoria",
             "modalidades",
             "maps_url",
         ]
@@ -378,6 +380,8 @@ def atualizar_registro(registro, dados, cadastro_manual=False):
             "longitude",
             "site",
             "whatsapp",
+            "telefone",
+            "categoria",
             "modalidades",
             "maps_url",
         ]
