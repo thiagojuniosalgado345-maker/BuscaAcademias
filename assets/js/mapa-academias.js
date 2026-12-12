@@ -40,7 +40,14 @@ function urlImagemSegura(valor) {
 }
 
 function criarMapaAcademias(containerId, academias) {
-  const CENTRO_PADRAO = [-16.7282, -43.8578]; // Montes Claros, aproximado
+  // Centros municipais servem apenas para enquadrar o mapa quando ainda
+  // não há coordenadas de estabelecimentos. Nunca são usados como pinos.
+  const centrosPorCidade = {
+    "montes-claros": [-16.7282, -43.8578],
+    "janauba": [-15.797222, -43.308611]
+  };
+  const cidade = document.body?.dataset?.cidade || "montes-claros";
+  const CENTRO_PADRAO = centrosPorCidade[cidade] || centrosPorCidade["montes-claros"];
 
   const academiasComCoordenadas = (academias || []).filter((academia) => {
     const coordenadas = academia && academia.coordenadas;
