@@ -25,6 +25,8 @@
 
 <link rel="stylesheet" href="assets/css/style.css">
 <link rel="stylesheet" href="assets/css/academias.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="assets/css/mapa-academias.css">
 </head>
 
 
@@ -128,7 +130,20 @@
 
 </div>
 
+<div class="container painelLocalizacao">
+  <button type="button" class="btnLocalizacao" id="btnUsarLocalizacao">Usar minha localização</button>
+  <p class="statusLocalizacao" id="statusLocalizacao">Compartilhe sua localização para comparar distâncias. Sua posição não é salva.</p>
+</div>
 
+<div class="container toggleVisualizacao">
+  <button class="toggleBtn ativo" id="btnVisaoLista" onclick="mostrarVisaoLista()">📋 Lista</button>
+  <button class="toggleBtn" id="btnVisaoMapa" onclick="mostrarVisaoMapa()">🗺️ Mapa</button>
+</div>
+
+<div class="container" id="blocoMapa" style="display:none;">
+  <div id="mapaAcademias"></div>
+  <div id="academiasSemPino" class="academiasSemPino" hidden aria-live="polite"></div>
+</div>
 
 <main class="container" id="academias">
 
@@ -154,6 +169,7 @@
       <select id="ordenar" onchange="ordenarAcademias()">
         <option value="padrao">Ordenar por</option>
         <option value="rating">Melhor avaliação</option>
+        <option value="distancia">Mais próximas de mim</option>
         <option value="nome">Nome</option>
       </select>
     </div>
@@ -211,7 +227,9 @@
 
 <script src="assets/js/cidades-data.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="assets/js/site.js"></script>
+<script src="assets/js/mapa-academias.js"></script>
 <script src="assets/js/academias.js"></script>
 
 </body>
