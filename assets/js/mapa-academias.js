@@ -53,6 +53,40 @@ function criarMapaAcademias(containerId, academias) {
 
   const mapa = L.map(containerId).setView(CENTRO_PADRAO, 13);
 
+  // Os estabelecimentos sem coordenadas continuam acessíveis por endereço,
+  // mas nunca recebem um pino artificial no centro da cidade.
+  const painelSemPino = document.getElementById("academiasSemPino");
+  if (painelSemPino) {
+    const semCoordenadas = (academias || []).filter((academia) => {
+      const c = academia && academia.coordenadas;
+      return !c || !Number.isFinite(Number(c.lat)) || !Number.isFinite(Number(c.lng));
+    });
+    if (semCoordenadas.length) {
+      painelSemPino.hidden = false;
+      painelSemPino.innerHTML = `
+        <details class="mapaSemPinoLista">
+          <summary>${semCoordenadas.length} estabelecimento(s) sem pino exato — consultar endereço no Maps</summary>
+          <ul>
+            ${semCoordenadas.map((academia) => {
+              const nome = escaparHtmlMapa(academia.nome || "Estabelecimento");
+              const endereco = escaparHtmlMapa(academia.endereco || academia.bairro || "Endereço cadastrado");
+              const url = urlImagemSegura; // mantém o escopo sem confiar em HTML externo
+              const maps = String(academia.mapsUrl || "");
+              let href = "";
+              try {
+                const destino = new URL(maps);
+                if (destino.protocol === "https:" || destino.protocol === "http:") href = destino.href;
+              } catch (_) {}
+              return `<li><span><strong>${nome}</strong><small>${endereco}</small></span>${href ? `<a href="${escaparHtmlMapa(href)}" target="_blank" rel="noopener noreferrer">Abrir Maps ↗</a>` : ""}</li>`;
+            }).join("")}
+          </ul>
+        </details>`;
+    } else {
+      painelSemPino.hidden = true;
+      painelSemPino.innerHTML = "";
+    }
+  }
+
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 19
