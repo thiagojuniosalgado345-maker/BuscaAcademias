@@ -16,6 +16,7 @@ URL = os.getenv("SUPABASE_URL", "").strip().replace("\\", "").strip().strip('"')
 KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip().replace("\\", "").strip().strip('"').strip("'")
 TABLE = "academias"
 TIMEOUT = 60
+DRY_RUN = os.getenv("DRY_RUN", "true").strip().lower() != "false"
 
 
 def norm(value):
@@ -146,6 +147,17 @@ def main():
             continue
 
         payload = to_row(candidate)
+        if DRY_RUN:
+            results.append({
+                "nome": candidate["nome"],
+                "cidade": candidate["cidade"],
+                "status": "simulado_para_insercao_como_rascunho",
+                "motivo": "sem duplicidade detectada; nenhuma gravação realizada",
+                "id": "",
+            })
+            print(f"SIMULAÇÃO {candidate['nome']}: seria inserida como rascunho.")
+            continue
+
         response = session.post(
             f"{URL}/rest/v1/{TABLE}",
             headers=headers("return=representation"),
@@ -187,10 +199,18 @@ def main():
         writer.writerows(results)
 
     inserted = sum(x["status"] == "inserido_como_rascunho" for x in results)
-    skipped = len(results) - inserted
-    print(f"Total avaliados: {len(results)} | inseridos: {inserted} | ignorados por duplicidade: {skipped}")
-    print("Todos os novos registros permanecem publicado=false.")
-    print("Nenhum registro existente foi alterado.")
+    simulated = sum(x["status"] == "simulado_para_insercao_como_rascunho" for x in results)
+    skipped = len(results) - inserted - simulated
+    print(
+        f"Total avaliados: {len(results)} | inseridos: {inserted} | "
+        f"simulados: {simulated} | ignorados por duplicidade: {skipped}"
+    )
+    print("Modo:", "SIMULAÇÃO" if DRY_RUN else "GRAVAÇÃO")
+    if DRY_RUN:
+        print("Nenhuma academia foi inserida ou alterada no Supabase.")
+    else:
+        print("Todos os novos registros inseridos permanecem publicado=false.")
+        print("Nenhum registro existente foi alterado.")
 
 
 if __name__ == "__main__":
