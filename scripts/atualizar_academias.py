@@ -303,7 +303,7 @@ def buscar_cadastradas(slug):
         params={
             "select": (
                 "id,cidade,nome,bairro,endereco,latitude,"
-                "longitude,site,whatsapp,telefone,categoria,modalidades,"
+                "longitude,site,whatsapp,telefone,categoria,modalidades,maps_url,"
                 "osm_type,osm_id,origem_dados"
             ),
             "cidade": f"eq.{slug}",
@@ -526,7 +526,7 @@ def importar_cidade(cidade):
                 "nome": dados["nome"],
                 "osm_type": dados["osm_type"],
                 "osm_id": dados["osm_id"],
-                "resultado": "atualizada",
+                "resultado": "simulada_atualizacao" if DRY_RUN else "atualizada",
                 "motivo": (
                     "Cadastro manual: somente campos vazios foram completados"
                     if manual else "Dados OSM atualizados"
@@ -564,7 +564,7 @@ def importar_cidade(cidade):
                     "nome": dados["nome"],
                     "osm_type": dados["osm_type"],
                     "osm_id": dados["osm_id"],
-                    "resultado": "vinculada",
+                    "resultado": "simulada_vinculacao" if DRY_RUN else "vinculada",
                     "motivo": "Cadastro manual vinculado ao identificador OSM",
                 })
                 vinculadas += 1
@@ -622,6 +622,11 @@ def importar_cidade(cidade):
 def main():
 
     verificar_configuracao()
+
+    print(
+        "Modo de execução:",
+        "SIMULAÇÃO" if DRY_RUN else "GRAVAÇÃO DE RASCUNHOS"
+    )
 
     try:
         for indice, cidade in enumerate(CIDADES):
