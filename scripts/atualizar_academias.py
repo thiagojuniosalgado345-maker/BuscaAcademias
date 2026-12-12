@@ -1,4 +1,5 @@
 
+import csv
 import os
 import re
 import time
@@ -17,6 +18,8 @@ SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
 DRY_RUN = os.getenv("DRY_RUN", "true").lower() == "true"
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+RELATORIO_PATH = "relatorio-openstreetmap.csv"
+RELATORIO = []
 
 CIDADES = [
     {"nome": "Montes Claros", "slug": "montes-claros"},
@@ -58,6 +61,12 @@ def supabase_request(method, endpoint, extra_headers=None, **kwargs):
         timeout=45,
         **kwargs
     )
+
+    if resposta.status_code == 526:
+        raise RuntimeError(
+            "Supabase retornou HTTP 526 (falha de certificado TLS na origem). "
+            "A execução foi interrompida; não desative a validação TLS."
+        )
 
     if not resposta.ok:
         raise RuntimeError(
@@ -225,6 +234,17 @@ def organizar_academia(elemento, cidade):
     if whatsapp:
         whatsapp = re.sub(r"\D", "", whatsapp)
 
+    telefone = tags.get("contact:phone") or tags.get("phone", "")
+    if telefone:
+        telefone = re.sub(r"\D", "", telefone)
+
+    if tags.get("leisure") == "fitness_centre" or tags.get("amenity") == "gym":
+        categoria = "Academia"
+    elif tags.get("leisure") == "sports_centre":
+        categoria = "Centro de treinamento"
+    else:
+        categoria = None
+
     modalidades = []
 
     if tags.get("sport"):
@@ -251,6 +271,9 @@ def organizar_academia(elemento, cidade):
         "site": site,
 
         "whatsapp": whatsapp,
+        "telefone": telefone,
+        "categoria": categoria,
+        "publicado": False,
 
         "modalidades": modalidades,
 
@@ -288,7 +311,13 @@ def buscar_cadastradas(slug):
         }
     )
 
-    return resposta.json()
+    dados = resposta.json()
+    if len(dados) >= 1000:
+        raise RuntimeError(
+            f"A consulta de {slug} atingiu 1.000 registros; "
+            "interrompendo para evitar deduplicação com catálogo incompleto."
+        )
+    return dados
 
 
 # ==========================================
@@ -458,6 +487,14 @@ def importar_cidade(cidade):
                 tags
             )
 
+            RELATORIO.append({
+                "cidade": cidade["nome"],
+                "nome": tags.get("name", ""),
+                "osm_type": elemento["type"],
+                "osm_id": elemento["id"],
+                "resultado": "ignorada",
+                "motivo": "Sem nome ou localização válida",
+            })
             ignoradas += 1
             continue
 
@@ -480,6 +517,17 @@ def importar_cidade(cidade):
                 cadastro_manual=manual
             )
 
+            RELATORIO.append({
+                "cidade": cidade["nome"],
+                "nome": dados["nome"],
+                "osm_type": dados["osm_type"],
+                "osm_id": dados["osm_id"],
+                "resultado": "atualizada",
+                "motivo": (
+                    "Cadastro manual: somente campos vazios foram completados"
+                    if manual else "Dados OSM atualizados"
+                ),
+            })
             atualizadas += 1
             continue
 
@@ -507,6 +555,14 @@ def importar_cidade(cidade):
 
                 por_osm[chave] = existente
 
+                RELATORIO.append({
+                    "cidade": cidade["nome"],
+                    "nome": dados["nome"],
+                    "osm_type": dados["osm_type"],
+                    "osm_id": dados["osm_id"],
+                    "resultado": "vinculada",
+                    "motivo": "Cadastro manual vinculado ao identificador OSM",
+                })
                 vinculadas += 1
                 continue
 
@@ -519,12 +575,28 @@ def importar_cidade(cidade):
                 dados["nome"]
             )
 
+            RELATORIO.append({
+                "cidade": cidade["nome"],
+                "nome": dados["nome"],
+                "osm_type": dados["osm_type"],
+                "osm_id": dados["osm_id"],
+                "resultado": "revisao_manual",
+                "motivo": "Nome já existe em mais de um cadastro; não foi criada duplicata",
+            })
             ignoradas += 1
             continue
 
         # 4. Cadastrar academia nova.
 
         inserir_academia(dados)
+        RELATORIO.append({
+            "cidade": cidade["nome"],
+            "nome": dados["nome"],
+            "osm_type": dados["osm_type"],
+            "osm_id": dados["osm_id"],
+            "resultado": "simulada_novo_rascunho" if DRY_RUN else "novo_rascunho",
+            "motivo": "Criado com publicado=false; depende de revisão administrativa",
+        })
 
         inseridas += 1
 
@@ -555,6 +627,14 @@ def main():
             time.sleep(8)
 
     print("\nIMPORTAÇÃO FINALIZADA!")
+
+    campos = ["cidade", "nome", "osm_type", "osm_id", "resultado", "motivo"]
+    with open(RELATORIO_PATH, "w", newline="", encoding="utf-8-sig") as arquivo:
+        escritor = csv.DictWriter(arquivo, fieldnames=campos)
+        escritor.writeheader()
+        escritor.writerows(RELATORIO)
+
+    print("Relatório salvo em:", RELATORIO_PATH)
 
 
 if __name__ == "__main__":
