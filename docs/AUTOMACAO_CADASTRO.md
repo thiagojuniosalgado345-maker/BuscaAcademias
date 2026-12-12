@@ -26,7 +26,7 @@ Em GitHub → Actions → **Automação semanal de cadastro de academias** → R
 - dry_run=true (padrão): consulta e gera relatórios sem inserir ou atualizar dados.
 - dry_run=false: executa a coleta e grava novos registros somente como rascunhos.
 
-A execução semanal usa gravação real de rascunhos, mas nunca publica academias. O workflow só começa a ser agendado depois que a alteração estiver na branch padrão main. Enquanto estiver apenas na branch de revisão, pode ser validado pelo CI, mas não será executado pelo cron.
+A execução semanal usa gravação real de rascunhos, mas nunca publica academias. O workflow já está integrado à branch padrão `main`, portanto o cron está ativo para as segundas-feiras às 08:00 (horário de Montes Claros).
 
 ## Relatórios
 
