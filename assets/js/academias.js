@@ -70,6 +70,7 @@ function converterLinhaDoSupabase(linha) {
     nome: linha.nome,
     categoria: linha.categoria || "Academia",
     bairro: linha.bairro || "",
+    endereco: linha.endereco || "",
     foto: linha.foto || FOTO_PADRAO,
     logo: linha.logo || null,
     avaliacao: linha.avaliacao != null ? Number(linha.avaliacao) : null,
