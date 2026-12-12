@@ -85,6 +85,11 @@
 
 </div>
 
+<div class="container painelLocalizacao">
+  <button type="button" class="btnLocalizacao" id="btnUsarLocalizacao">Usar minha localização</button>
+  <p class="statusLocalizacao" id="statusLocalizacao">Compartilhe sua localização para comparar distâncias. Sua posição não é salva.</p>
+</div>
+
 <div class="container toggleVisualizacao">
   <button class="toggleBtn ativo" id="btnVisaoLista" onclick="mostrarVisaoLista()">📋 Lista</button>
   <button class="toggleBtn" id="btnVisaoMapa" onclick="mostrarVisaoMapa()">🗺️ Mapa</button>
@@ -121,6 +126,7 @@
       <select id="ordenar" onchange="ordenarAcademias()">
         <option value="padrao">Ordenar por</option>
         <option value="rating">Melhor avaliação</option>
+        <option value="distancia">Mais próximas de mim</option>
         <option value="nome">Nome</option>
       </select>
     </div>
