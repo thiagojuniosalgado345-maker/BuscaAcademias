@@ -1,0 +1,57 @@
+name: Enriquecer localizações e perfis com OpenStreetMap
+
+on:
+  push:
+    paths:
+      - "scripts/atualizar_academias.py"
+      - ".github/workflows/enriquecer-localizacao-osm.yml"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = simular; false = preencher somente campos vazios com correspondência exata"
+        required: true
+        type: choice
+        options:
+          - "true"
+          - "false"
+        default: "true"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buscaacademias-enriquecimento-osm
+  cancel-in-progress: false
+
+jobs:
+  enriquecer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: python -m pip install requests
+
+      - name: Consultar OpenStreetMap e completar campos vazios
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          DRY_RUN: ${{ github.event_name == 'push' && 'false' || (inputs.dry_run == 'false' && 'false' || 'true') }}
+          CRIAR_NOVOS_RASCUNHOS: "false"
+        run: python scripts/atualizar_academias.py
+
+      - name: Salvar relatório do enriquecimento
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-enriquecimento-openstreetmap
+          path: relatorio-openstreetmap.csv
+          if-no-files-found: warn
+          retention-days: 30
