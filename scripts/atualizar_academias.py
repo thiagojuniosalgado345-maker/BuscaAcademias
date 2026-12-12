@@ -430,15 +430,26 @@ def inserir_academia(dados):
 
         return
 
-    supabase_request(
+    # Não usar UPSERT aqui: em uma colisão concorrente, merge-duplicates
+    # poderia sobrescrever campos administrativos, inclusive publicado=true.
+    # Uma colisão é interrompida para revisão, sem alterar o registro existente.
+    resposta = supabase_request(
         "POST",
         "academias",
-        params={"on_conflict": "osm_type,osm_id"},
-        extra_headers={
-            "Prefer": "resolution=merge-duplicates,return=minimal"
-        },
+        extra_headers={"Prefer": "return=representation"},
         json=dados
     )
+
+    retornados = resposta.json()
+    if len(retornados) != 1:
+        raise RuntimeError(
+            "O Supabase não confirmou exatamente uma nova academia inserida."
+        )
+
+    if retornados[0].get("publicado") is not False:
+        raise RuntimeError(
+            "A nova academia não retornou como rascunho; interrompendo a importação."
+        )
 
 
 
