@@ -4,19 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "true = simular; false = completar campos vazios dos rascunhos"
+        description: "true = simular; false = completar somente campos vazios dos rascunhos"
         required: true
         type: choice
         options:
           - "true"
           - "false"
         default: "true"
-  push:
-    paths:
-      - "scripts/enriquecer_rascunhos_osm.py"
-      - ".github/workflows/enriquecer-rascunhos-osm.yml"
-  schedule:
-    - cron: "0 9 * * 1"
 
 permissions:
   contents: read
@@ -41,5 +35,5 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || (inputs.dry_run == 'false' && 'false' || 'true') }}
+          DRY_RUN: ${{ inputs.dry_run == 'false' && 'false' || 'true' }}
         run: python scripts/enriquecer_rascunhos_osm.py
