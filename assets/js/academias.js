@@ -13,9 +13,7 @@ const DIAS_SEMANA = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sá
 // Imagem padrão (SVG embutido, não depende de arquivo) usada quando a
 // academia ainda não tem foto cadastrada.
 window.FOTO_PADRAO = window.FOTO_PADRAO || "data:image/svg+xml;utf8," + encodeURIComponent(
-  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><rect width='400' height='260' fill='#0A1E3D'/>" +
-  "<g fill='none' stroke='#2C4A78' stroke-width='10' stroke-linecap='round'><path d='M140 122h120'/><path d='M122 92v60M102 102v40M278 92v60M298 102v40'/></g>" +
-  "<text x='200' y='200' font-family='Arial,sans-serif' font-size='16' text-anchor='middle' fill='#4E6A96'>Foto em breve</text></svg>"
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 460'><defs><linearGradient id='f' x1='0' y1='0' x2='1' y2='1'><stop stop-color='#122f59'/><stop offset='.55' stop-color='#174d77'/><stop offset='1' stop-color='#101c3d'/></linearGradient><linearGradient id='y' x1='0' y1='0' x2='1' y2='0'><stop stop-color='#ffd66b'/><stop offset='1' stop-color='#ff9d3d'/></linearGradient></defs><rect width='800' height='460' fill='url(#f)'/><circle cx='680' cy='55' r='210' fill='#33a6c7' opacity='.13'/><circle cx='85' cy='420' r='220' fill='#f5b942' opacity='.10'/><path d='M0 340 Q210 210 390 340 T800 280' fill='none' stroke='#7bd4e8' stroke-opacity='.17' stroke-width='3'/><g transform='translate(400 170)' fill='none' stroke='url(#y)' stroke-width='18' stroke-linecap='round' stroke-linejoin='round'><path d='M-100 0 H100'/><path d='M-132 -54 V54 M-164 -34 V34 M132 -54 V54 M164 -34 V34'/><path d='M-100 -38 V38 M100 -38 V38'/></g><text x='400' y='315' text-anchor='middle' font-family='Arial,sans-serif' font-size='31' font-weight='700' fill='#fff'>FOTO DA UNIDADE</text><text x='400' y='358' text-anchor='middle' font-family='Arial,sans-serif' font-size='21' fill='#d2e1f2'>ainda não disponibilizada</text><text x='400' y='412' text-anchor='middle' font-family='Arial,sans-serif' font-size='15' letter-spacing='3' fill='#ffd66b'>BUSCAACADEMIAS</text></svg>"
 );
 
 
@@ -329,6 +327,23 @@ function urlExternaAcademiaSegura(valor) {
   }
 }
 
+function urlInstagramAcademiaSegura(valor) {
+  const texto = String(valor || "").trim();
+  if (!texto) return "";
+  const usuario = texto.replace(/^@+/, "");
+  if (/^[A-Za-z0-9._]{1,30}$/.test(usuario)) {
+    return "https://www.instagram.com/" + encodeURIComponent(usuario) + "/";
+  }
+  const url = urlExternaAcademiaSegura(texto);
+  if (!url) return "";
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "instagram.com" || host === "www.instagram.com" ? url : "";
+  } catch (_) {
+    return "";
+  }
+}
+
 /* =====================================================
    RENDERIZA OS CARDS
    Textos e URLs vindos do banco são tratados como dados,
@@ -356,8 +371,7 @@ function renderizarLista(lista) {
       ? `⭐ ${nota.toFixed(1).replace(".", ",")}`
       : "Novo";
     const modalidades = Array.isArray(academia.modalidades) ? academia.modalidades : [];
-    const mapsUrl = urlExternaAcademiaSegura(academia.mapsUrl);
-    const instagramUrl = urlExternaAcademiaSegura(academia.instagram);
+    const instagramUrl = urlInstagramAcademiaSegura(academia.instagram);
     const instagramLink = instagramUrl
       ? `<a class="instagramCardLink" href="${escaparHtmlAcademia(instagramUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir Instagram de ${escaparHtmlAcademia(nome)}">◎ Instagram oficial</a>`
       : `<a class="instagramCardLink instagramBuscaLink" href="${escaparHtmlAcademia(urlBuscaInstagram(academia))}" target="_blank" rel="noopener noreferrer">⌕ Procurar Instagram</a>`;
