@@ -36,7 +36,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   academiaEmExibicao = academiasDaCidade.slice();
 
   renderizarLista(academiaEmExibicao);
-  obterLocalizacaoUsuario();
+  const botaoLocalizacao = document.getElementById("btnUsarLocalizacao");
+  if (botaoLocalizacao) botaoLocalizacao.addEventListener("click", obterLocalizacaoUsuario);
+  atualizarEstadoLocalizacao();
 
   // Recalcula o status "aberta/fechada" a cada minuto, sem precisar
   // recarregar a página — assim, se alguém deixar a aba aberta bem
@@ -76,6 +78,7 @@ function converterLinhaDoSupabase(linha) {
     avaliacao: linha.avaliacao != null ? Number(linha.avaliacao) : null,
     modalidades: linha.modalidades || [],
     whatsapp: linha.whatsapp || "",
+    instagram: linha.instagram || "",
     aceitaWellhub: linha.aceita_wellhub,
     aceitaTotalPass: linha.aceita_totalpass,
     detalhesUrl: linha.detalhes_url,
@@ -110,8 +113,27 @@ function obterPeriodos(horarioDia) {
    e calcula a distância em linha reta até cada academia,
    usando as coordenadas cadastradas em cada uma.
 ===================================================== */
+function atualizarEstadoLocalizacao(mensagem) {
+  const status = document.getElementById("statusLocalizacao");
+  const botao = document.getElementById("btnUsarLocalizacao");
+  if (status && mensagem) status.textContent = mensagem;
+  else if (status && localizacaoUsuario) {
+    status.textContent = "Distâncias em linha reta calculadas a partir da sua localização.";
+  } else if (status) {
+    status.textContent = "Compartilhe sua localização para comparar a distância. Sua posição não é salva.";
+  }
+  if (botao) botao.textContent = localizacaoUsuario ? "Atualizar localização" : "Usar minha localização";
+}
+
 function obterLocalizacaoUsuario() {
-  if (!navigator.geolocation) return;
+  const status = document.getElementById("statusLocalizacao");
+  const botao = document.getElementById("btnUsarLocalizacao");
+  if (!navigator.geolocation) {
+    atualizarEstadoLocalizacao("Este navegador não disponibiliza localização. Use o botão Como chegar.");
+    return;
+  }
+  if (status) status.textContent = "Aguardando autorização do navegador…";
+  if (botao) botao.disabled = true;
 
   navigator.geolocation.getCurrentPosition(
     (posicao) => {
@@ -119,13 +141,21 @@ function obterLocalizacaoUsuario() {
         lat: posicao.coords.latitude,
         lng: posicao.coords.longitude
       };
+      atualizarEstadoLocalizacao();
       renderizarLista(academiaEmExibicao);
+      if (document.getElementById("ordenar")?.value === "distancia") ordenarAcademias();
+      if (botao) botao.disabled = false;
     },
-    () => {
-      // Pessoa não permitiu, ou não foi possível obter a localização —
-      // mantém "Distância indisponível" sem travar o resto do site.
-      localizacaoUsuario = null;
-    }
+    (erro) => {
+      const mensagens = {
+        1: "Permissão não concedida. Você ainda pode abrir a rota de cada academia no Maps.",
+        2: "Não foi possível determinar sua localização neste momento.",
+        3: "A solicitação expirou. Tente novamente."
+      };
+      atualizarEstadoLocalizacao(mensagens[erro.code] || "Localização indisponível. Use o Maps para ver a rota.");
+      if (botao) botao.disabled = false;
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 }
   );
 }
 
@@ -144,17 +174,37 @@ function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
-function obterTextoDistancia(academia) {
-  if (!localizacaoUsuario || !academia.coordenadas) {
-    return "Distância indisponível";
-  }
-  const distanciaKm = calcularDistanciaKm(
+function obterDistanciaKm(academia) {
+  if (!localizacaoUsuario || !academia.coordenadas) return null;
+  return calcularDistanciaKm(
     localizacaoUsuario.lat,
     localizacaoUsuario.lng,
     academia.coordenadas.lat,
     academia.coordenadas.lng
   );
-  return `${distanciaKm.toFixed(1).replace(".", ",")} km`;
+}
+
+function obterTextoDistancia(academia) {
+  if (!academia.coordenadas) return "Coordenadas exatas pendentes";
+  const distanciaKm = obterDistanciaKm(academia);
+  if (distanciaKm === null) return "Ative a localização para ver a distância";
+  return `${distanciaKm.toFixed(1).replace(".", ",")} km em linha reta`;
+}
+
+function urlComoChegar(academia) {
+  const destino = academia.coordenadas
+    ? `${academia.coordenadas.lat},${academia.coordenadas.lng}`
+    : [academia.nome, academia.endereco, nomeCidadeAtual(), "MG", "Brasil"].filter(Boolean).join(", ");
+  return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destino);
+}
+
+function nomeCidadeAtual() {
+  return document.body.dataset.cidade === "janauba" ? "Janaúba" : "Montes Claros";
+}
+
+function urlBuscaInstagram(academia) {
+  const busca = `site:instagram.com ${academia.nome} ${nomeCidadeAtual()} academia`;
+  return "https://www.google.com/search?q=" + encodeURIComponent(busca);
 }
 
 /* =====================================================
@@ -307,9 +357,11 @@ function renderizarLista(lista) {
       : "Novo";
     const modalidades = Array.isArray(academia.modalidades) ? academia.modalidades : [];
     const mapsUrl = urlExternaAcademiaSegura(academia.mapsUrl);
-    const localizacao = mapsUrl
-      ? `<a class="secondaryBtn" href="${escaparHtmlAcademia(mapsUrl)}" target="_blank" rel="noopener noreferrer">📍 Localização</a>`
-      : `<span class="secondaryBtn">Localização não informada</span>`;
+    const instagramUrl = urlExternaAcademiaSegura(academia.instagram);
+    const instagramLink = instagramUrl
+      ? `<a class="instagramCardLink" href="${escaparHtmlAcademia(instagramUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir Instagram de ${escaparHtmlAcademia(nome)}">◎ Instagram oficial</a>`
+      : `<a class="instagramCardLink instagramBuscaLink" href="${escaparHtmlAcademia(urlBuscaInstagram(academia))}" target="_blank" rel="noopener noreferrer">⌕ Procurar Instagram</a>`;
+    const localizacao = `<a class="secondaryBtn" href="${escaparHtmlAcademia(urlComoChegar(academia))}" target="_blank" rel="noopener noreferrer">📍 Como chegar</a>`;
 
     const card = document.createElement("article");
     card.className = "academia";
@@ -332,6 +384,7 @@ function renderizarLista(lista) {
         <div class="local">
           <strong>📍</strong> ${bairro ? escaparHtmlAcademia(bairro) + " · " : ""}<strong>${escaparHtmlAcademia(obterTextoDistancia(academia))}</strong>
         </div>
+        <div class="socialLinks">${instagramLink}</div>
         <div class="modalidades">
           ${modalidades.map((modalidade) => `<span class="tag">${escaparHtmlAcademia(modalidade)}</span>`).join("")}
         </div>
@@ -408,8 +461,16 @@ function ordenarAcademias() {
   const tipo = document.getElementById("ordenar").value;
   const lista = academiaEmExibicao.slice();
 
-  if (tipo === "rating") lista.sort((a, b) => b.avaliacao - a.avaliacao);
+  if (tipo === "rating") lista.sort((a, b) => (b.avaliacao || 0) - (a.avaliacao || 0));
   if (tipo === "nome") lista.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  if (tipo === "distancia") lista.sort((a, b) => {
+    const da = obterDistanciaKm(a);
+    const db = obterDistanciaKm(b);
+    if (da === null && db === null) return a.nome.localeCompare(b.nome, "pt-BR");
+    if (da === null) return 1;
+    if (db === null) return -1;
+    return da - db;
+  });
 
   academiaEmExibicao = lista;
   renderizarLista(lista);
