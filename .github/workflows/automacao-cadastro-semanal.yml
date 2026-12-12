@@ -2,7 +2,7 @@ name: Automação semanal de cadastro de academias
 
 on:
   # GitHub usa UTC: 11:00 UTC = 08:00 em Montes Claros (UTC-3).
-  # O agendamento só será ativado quando esta branch chegar à main.
+  # Workflow já integrado à main; cron ativo às segundas-feiras às 08:00 (Montes Claros).
   schedule:
     - cron: "0 11 * * 1"
   workflow_dispatch:
