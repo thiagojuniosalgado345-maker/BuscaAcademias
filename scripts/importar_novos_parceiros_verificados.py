@@ -148,6 +148,14 @@ def main():
 
         payload = to_row(candidate)
         if DRY_RUN:
+            # Inclui o candidato no conjunto em memória para também detectar
+            # duplicatas repetidas dentro do próprio arquivo de entrada.
+            existing.append({
+                "nome": payload["nome"],
+                "cidade": payload["cidade"],
+                "endereco": payload["endereco"],
+                "id": "simulado",
+            })
             results.append({
                 "nome": candidate["nome"],
                 "cidade": candidate["cidade"],
