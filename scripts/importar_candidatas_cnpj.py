@@ -358,6 +358,16 @@ def organizar_registro(registro):
             registro.get("cnae_principal") or ""
         ),
 
+        # Só classifica automaticamente como academia quando o CNAE
+        # principal é condicionamento físico (9313-1/00). Quando o CNAE
+        # aparece apenas como secundário, mantém o candidato fora da
+        # importação automática para revisão humana.
+        "categoria_sugerida": (
+            "Academia"
+            if str(registro.get("cnae_principal") or "").zfill(7) == "9313100"
+            else "Não priorizar - atividade principal divergente"
+        ),
+
         "possui_cnae_secundario": bool(
             registro.get("possui_cnae_secundario")
         ),
@@ -405,6 +415,9 @@ def configurar_supabase():
 def consultar_cnpjs_existentes(cnpjs, headers):
 
     existentes = set()
+
+    if not cnpjs:
+        return existentes
 
     endpoint = (
         f"{SUPABASE_URL}/rest/v1/"

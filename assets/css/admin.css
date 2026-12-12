@@ -126,6 +126,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--amarelo)
 
 .barraFerramentas { display: flex; gap: 12px; flex-wrap: wrap; }
 .barraFerramentas input { flex: 1 1 260px; }
+.barraFerramentas select { flex: 0 1 220px; min-width: 190px; }
 
 .lista { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 

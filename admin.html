@@ -53,6 +53,11 @@
 
     <div class="barraFerramentas">
       <input type="search" id="filtroLista" placeholder="Buscar por nome, bairro ou cidade...">
+      <select id="filtroStatus" aria-label="Filtrar academias por status">
+        <option value="rascunhos" selected>Rascunhos para revisar</option>
+        <option value="todos">Todos os cadastros</option>
+        <option value="publicadas">Publicadas</option>
+      </select>
       <button type="button" id="btnNova" class="btn btnPrimario">＋ Nova academia</button>
     </div>
 
@@ -96,6 +101,15 @@
             <label class="campo largo">
               <span>Endereço completo</span>
               <input type="text" id="f_endereco" maxlength="160" placeholder="Ex: Av. Neco Delfino, 228, Montes Claros - MG">
+            </label>
+
+            <label class="campo largo">
+              <span>Visibilidade no site</span>
+              <select id="f_publicado">
+                <option value="false">Rascunho — não aparece no catálogo público</option>
+                <option value="true">Publicado — visível no site</option>
+              </select>
+              <small>Para publicar, confira nome, categoria, endereço e link do Maps. Coordenadas exatas, fotos e horários podem ser completados depois; sem coordenadas, o local aparece na lista de endereços do mapa, sem pino artificial.</small>
             </label>
           </div>
         </fieldset>

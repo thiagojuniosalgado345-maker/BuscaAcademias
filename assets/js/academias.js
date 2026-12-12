@@ -1,7 +1,7 @@
 /*
   academias.js — lógica das páginas de listagem de academias por cidade.
-  Depende de academias-data.js (ACADEMIAS_POR_CIDADE) e site.js já
-  carregados antes.
+  Depende da biblioteca Supabase JS e de site.js já carregadas antes.
+  Os registros publicados são consultados diretamente no Supabase.
 
   Cada página de cidade precisa ter:
   <body data-cidade="montes-claros">
@@ -70,6 +70,7 @@ function converterLinhaDoSupabase(linha) {
     nome: linha.nome,
     categoria: linha.categoria || "Academia",
     bairro: linha.bairro || "",
+    endereco: linha.endereco || "",
     foto: linha.foto || FOTO_PADRAO,
     logo: linha.logo || null,
     avaliacao: linha.avaliacao != null ? Number(linha.avaliacao) : null,
@@ -251,51 +252,96 @@ function gerarSelosDePlanos(academia) {
 /* =====================================================
    RENDERIZA OS CARDS
 ===================================================== */
+function escaparHtmlAcademia(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[caractere]));
+}
+
+function urlImagemAcademiaSegura(valor) {
+  const texto = String(valor || "").trim();
+  if (/^data:image\/svg\+xml[;,]/i.test(texto)) return texto;
+  try {
+    const url = new URL(texto, window.location.href);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+  } catch (_) {
+    // Usa a imagem padrão para valores inválidos.
+  }
+  return FOTO_PADRAO;
+}
+
+function urlExternaAcademiaSegura(valor) {
+  try {
+    const url = new URL(String(valor || ""));
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+/* =====================================================
+   RENDERIZA OS CARDS
+   Textos e URLs vindos do banco são tratados como dados,
+   nunca como HTML confiável.
+===================================================== */
 function renderizarLista(lista) {
   const container = document.getElementById("listaAcademias");
   if (!container) return;
 
   const semResultado = document.getElementById("semResultado");
-
-  container.querySelectorAll(".academia").forEach((el) => el.remove());
+  container.querySelectorAll(".academia").forEach((elemento) => elemento.remove());
 
   lista.forEach((academia) => {
     const status = calcularStatus(academia.horarios);
     const classeStatus = status.desconhecida
       ? "status semHorario"
       : `status ${status.aberta ? "" : "fechada"}`;
+    const nome = String(academia.nome || "Academia");
+    const bairro = String(academia.bairro || "");
+    const categoria = String(academia.categoria || "Academia");
+    const foto = urlImagemAcademiaSegura(academia.foto);
+    const id = encodeURIComponent(String(academia.id ?? ""));
+    const nota = Number(academia.avaliacao);
+    const notaTexto = Number.isFinite(nota) && nota > 0
+      ? `⭐ ${nota.toFixed(1).replace(".", ",")}`
+      : "Novo";
+    const modalidades = Array.isArray(academia.modalidades) ? academia.modalidades : [];
+    const mapsUrl = urlExternaAcademiaSegura(academia.mapsUrl);
+    const localizacao = mapsUrl
+      ? `<a class="secondaryBtn" href="${escaparHtmlAcademia(mapsUrl)}" target="_blank" rel="noopener noreferrer">📍 Localização</a>`
+      : `<span class="secondaryBtn">Localização não informada</span>`;
 
     const card = document.createElement("article");
     card.className = "academia";
-    card.dataset.rating = academia.avaliacao;
+    card.dataset.rating = Number.isFinite(nota) ? String(nota) : "";
     card.dataset.open = status.aberta ? "true" : "false";
-    card.dataset.name = academia.nome;
+    card.dataset.name = nome;
 
     card.innerHTML = `
       <div class="fotoAcademia">
-        <img src="${academia.foto}" alt="${academia.nome}">
-        <span class="${classeStatus}">${status.texto}</span>
-        <button class="coracao" onclick="favoritar(this)">♡</button>
-        <span class="notaFoto">${academia.avaliacao ? `⭐ ${academia.avaliacao.toFixed(1).replace(".", ",")}` : "Novo"}</span>
+        <img src="${escaparHtmlAcademia(foto)}" alt="${escaparHtmlAcademia(nome)}" loading="lazy">
+        <span class="${classeStatus}">${escaparHtmlAcademia(status.texto)}</span>
+        <button type="button" class="coracao" onclick="favoritar(this)" aria-label="Favoritar ${escaparHtmlAcademia(nome)}">♡</button>
+        <span class="notaFoto">${notaTexto}</span>
       </div>
       <div class="academiaConteudo">
-        <h3>${academia.nome}</h3>
+        <h3>${escaparHtmlAcademia(nome)}</h3>
         <div class="modalidades categoriaEstabelecimento">
-          <span class="tag">${academia.categoria || "Academia"}</span>
+          <span class="tag">${escaparHtmlAcademia(categoria)}</span>
         </div>
         <div class="local">
-          <strong>📍</strong> ${academia.bairro ? academia.bairro + " · " : ""}<strong>${obterTextoDistancia(academia)}</strong>
+          <strong>📍</strong> ${bairro ? escaparHtmlAcademia(bairro) + " · " : ""}<strong>${escaparHtmlAcademia(obterTextoDistancia(academia))}</strong>
         </div>
         <div class="modalidades">
-          ${academia.modalidades.map((m) => `<span class="tag">${m}</span>`).join("")}
+          ${modalidades.map((modalidade) => `<span class="tag">${escaparHtmlAcademia(modalidade)}</span>`).join("")}
         </div>
         ${gerarSelosDePlanos(academia)}
         <div class="horario">
-          🕐 Hoje: <strong>${horarioDeHojeTexto(academia.horarios)}</strong>
+          🕐 Hoje: <strong>${escaparHtmlAcademia(horarioDeHojeTexto(academia.horarios))}</strong>
         </div>
         <div class="cardBottom">
-          <a class="primaryBtn" href="academia.html?id=${academia.id}">Ver detalhes</a>
-          <a class="secondaryBtn" href="${academia.mapsUrl}" target="_blank">📍 Localização</a>
+          <a class="primaryBtn" href="academia.html?id=${id}">Ver detalhes</a>
+          ${localizacao}
         </div>
       </div>
     `;

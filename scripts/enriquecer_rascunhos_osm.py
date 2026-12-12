@@ -53,6 +53,13 @@ def request_supabase(method, table, **kwargs):
     response = session.request(method, f"{SUPABASE_URL}/rest/v1/{table}",
                                headers=headers, timeout=60, **kwargs)
     if not response.ok:
+        if response.status_code == 526:
+            raise RuntimeError(
+                "Supabase/Cloudflare retornou HTTP 526 (certificado TLS inválido na origem). "
+                "A execução foi interrompida sem repetir a chamada. Isso exige verificação "
+                "da infraestrutura/domínio do projeto Supabase; não é uma falha do OpenStreetMap "
+                "nem algo que o script consiga corrigir."
+            )
         raise RuntimeError(f"Supabase {response.status_code}: {response.text[:1000]}")
     return response
 
@@ -124,7 +131,10 @@ def osm_record(element):
         "endereco": address, "latitude": float(lat), "longitude": float(lon),
         "telefone": re.sub(r"\D", "", str(phone or "")) or None,
         "site": website, "modalidades": sports or None,
-        "horarios": tags.get("opening_hours"),
+        # opening_hours é uma string no padrão OSM, não o JSON estruturado
+        # que o BuscaAcademias usa para calcular "aberta agora". Guardamos
+        # apenas para diagnóstico e nunca gravamos no campo academias.horarios.
+        "horarios_osm": tags.get("opening_hours"),
         "maps_url": f"https://www.google.com/maps/search/?api=1&query={lat},{lon}",
     }
 
@@ -199,7 +209,7 @@ def main():
                 "osm_atualizado_em": datetime.now(timezone.utc).isoformat(),
             }
             for field in ("bairro", "endereco", "latitude", "longitude", "telefone",
-                          "site", "modalidades", "horarios", "maps_url"):
+                          "site", "modalidades", "maps_url"):
                 current, incoming = draft.get(field), osm.get(field)
                 if (current is None or current == "" or current == []) and incoming not in (None, "", []):
                     patch[field] = incoming
@@ -210,6 +220,11 @@ def main():
 
             fields = ", ".join(k for k in patch if k not in ("osm_type", "osm_id", "osm_atualizado_em"))
             print(f"[{'SIMULAÇÃO' if DRY_RUN else 'ATUALIZAR'}: {method}] {draft.get('nome')} — {fields}")
+            if osm.get("horarios_osm"):
+                print(
+                    f"[HORÁRIO NÃO IMPORTADO] {draft.get('nome')}: "
+                    "o horário bruto do OSM exige conversão e validação antes do uso."
+                )
             if not DRY_RUN:
                 request_supabase("PATCH", "academias",
                                  params={"id": f"eq.{draft['id']}", "publicado": "eq.false"},

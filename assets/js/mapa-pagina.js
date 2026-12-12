@@ -14,7 +14,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const { data, error } = await supabaseClient
     .from("academias")
     .select("*")
-    .eq("cidade", cidadeSlug);
+    .eq("cidade", cidadeSlug)
+    .eq("publicado", true);
 
   if (error || !data) {
     document.getElementById("mapaAcademias").innerHTML =

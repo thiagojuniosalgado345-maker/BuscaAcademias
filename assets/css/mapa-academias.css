@@ -115,3 +115,47 @@
   opacity: 1;
   text-decoration: underline;
 }
+
+/* Endereços sem coordenadas exatas: acessíveis sem criar pinos falsos. */
+.academiasSemPino { margin-top: 14px; }
+.mapaSemPinoLista {
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 14px;
+  background: rgba(10,30,61,.72);
+  color: #f5f7fa;
+  padding: 14px 16px;
+}
+.mapaSemPinoLista summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.mapaSemPinoLista ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.mapaSemPinoLista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255,255,255,.09);
+}
+.mapaSemPinoLista li span { min-width: 0; }
+.mapaSemPinoLista li strong,
+.mapaSemPinoLista li small { display: block; }
+.mapaSemPinoLista li small { opacity: .72; margin-top: 3px; }
+.mapaSemPinoLista li a {
+  flex: 0 0 auto;
+  color: var(--yellow, #ffc107);
+  text-decoration: none;
+  font-size: 13px;
+}
+.mapaSemPinoLista li a:hover { text-decoration: underline; }
+@media (max-width: 560px) {
+  .mapaSemPinoLista li { align-items: flex-start; flex-direction: column; gap: 5px; }
+}

@@ -37,6 +37,38 @@ function formatarReais(valor) {
   });
 }
 
+function urlHttpSegura(valor) {
+  try {
+    const url = new URL(String(valor || ""), window.location.href);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function urlImagemPerfilSegura(valor) {
+  const texto = String(valor || "").trim();
+  if (/^data:image\/svg\+xml[;,]/i.test(texto)) return texto;
+  return urlHttpSegura(texto) || FOTO_PADRAO;
+}
+
+function urlInstagramSegura(valor) {
+  const texto = String(valor || "").trim();
+  if (!texto) return "";
+  if (/^https?:\/\//i.test(texto)) {
+    const url = urlHttpSegura(texto);
+    if (!url) return "";
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      return host === "instagram.com" || host === "www.instagram.com" ? url : "";
+    } catch (_) {
+      return "";
+    }
+  }
+  const usuario = texto.replace(/^@+/, "").replace(/[^a-zA-Z0-9._]/g, "");
+  return usuario ? `https://www.instagram.com/${encodeURIComponent(usuario)}/` : "";
+}
+
 const NOMES_ESTRUTURA = {
   estacionamento: "Estacionamento",
   piscina: "Piscina",
@@ -214,8 +246,8 @@ function renderizarPerfil(academia) {
     academia.endereco || `${academia.bairro || ""}`.trim() || "Endereço não informado";
 
   const fotoCapa = document.getElementById("fotoCapa");
-  fotoCapa.src = academia.foto || FOTO_PADRAO;
-  fotoCapa.alt = academia.nome;
+  fotoCapa.src = urlImagemPerfilSegura(academia.foto);
+  fotoCapa.alt = String(academia.nome || "Academia");
 
   const status = calcularStatus(academia.horarios);
   const statusEl = document.getElementById("statusAcademia");
@@ -263,9 +295,14 @@ function renderizarPerfil(academia) {
     secaoLocalizacao.innerHTML = "<p>Localização exata ainda não cadastrada.</p>";
   }
 
-  if (academia.maps_url) {
-    linkGoogleMaps.href = academia.maps_url;
+  const mapsUrlSegura = urlHttpSegura(academia.maps_url);
+  if (mapsUrlSegura) {
+    linkGoogleMaps.href = mapsUrlSegura;
+    linkGoogleMaps.target = "_blank";
+    linkGoogleMaps.rel = "noopener noreferrer";
+    linkGoogleMaps.style.display = "inline-flex";
   } else {
+    linkGoogleMaps.removeAttribute("href");
     linkGoogleMaps.style.display = "none";
   }
 
@@ -295,20 +332,27 @@ function renderizarPerfil(academia) {
   }
 
   const btnInstagram = document.getElementById("btnInstagram");
-  if (academia.instagram) {
-    const valorInstagram = String(academia.instagram).trim();
-    const linkInstagram = /^https?:\/\//i.test(valorInstagram)
-      ? valorInstagram
-      : `https://www.instagram.com/${encodeURIComponent(valorInstagram.replace(/^@+/, ""))}/`;
+  const linkInstagram = urlInstagramSegura(academia.instagram);
+  if (linkInstagram) {
     btnInstagram.href = linkInstagram;
     btnInstagram.rel = "noopener noreferrer";
+    btnInstagram.target = "_blank";
     btnInstagram.style.display = "inline-flex";
+  } else {
+    btnInstagram.removeAttribute("href");
+    btnInstagram.style.display = "none";
   }
 
   const btnSite = document.getElementById("btnSite");
-  if (academia.site) {
-    btnSite.href = academia.site;
+  const siteUrlSegura = urlHttpSegura(academia.site);
+  if (siteUrlSegura) {
+    btnSite.href = siteUrlSegura;
+    btnSite.rel = "noopener noreferrer";
+    btnSite.target = "_blank";
     btnSite.style.display = "inline-flex";
+  } else {
+    btnSite.removeAttribute("href");
+    btnSite.style.display = "none";
   }
 
   // Horários (todos os dias da semana)
@@ -322,7 +366,7 @@ function renderizarPerfil(academia) {
       Object.prototype.hasOwnProperty.call(academia.horarios, chaveDia);
     const periodos = obterPeriodos(diaInformado ? academia.horarios[chaveDia] : null);
     const texto = periodos.length
-      ? periodos.map((p) => `${p.abre} às ${p.fecha}`).join(" e ")
+      ? periodos.map((p) => `${escaparHtml(p.abre)} às ${escaparHtml(p.fecha)}`).join(" e ")
       : (!temHorarios || !diaInformado ? "Horário não informado" : "Fechado");
     return `<li><strong>${dia}:</strong> ${texto}</li>`;
   }).join("");
@@ -339,15 +383,26 @@ function renderizarPerfil(academia) {
   const estrutura = academia.estrutura || {};
   const itensEstrutura = Object.entries(estrutura)
     .filter(([, temItem]) => temItem)
-    .map(([chave]) => `<li>✅ ${NOMES_ESTRUTURA[chave] || chave}</li>`);
+    .map(([chave]) => `<li>✅ ${escaparHtml(NOMES_ESTRUTURA[chave] || chave)}</li>`);
   document.getElementById("estruturaAcademia").innerHTML =
     itensEstrutura.length ? itensEstrutura.join("") : "<li>Estrutura ainda não informada</li>";
 
   // Galeria de fotos extras
   const galeriaEl = document.getElementById("galeriaAcademia");
-  const fotosExtras = academia.fotos || [];
-  if (fotosExtras.length > 0) {
-    galeriaEl.innerHTML = fotosExtras.map((f) => `<img src="${f}" alt="${academia.nome}">`).join("");
+  const fotosExtras = Array.isArray(academia.fotos) ? academia.fotos : [];
+  const imagensSeguras = fotosExtras
+    .map(urlImagemPerfilSegura)
+    .filter(Boolean);
+
+  galeriaEl.replaceChildren();
+  if (imagensSeguras.length > 0) {
+    imagensSeguras.forEach((url) => {
+      const imagem = document.createElement("img");
+      imagem.src = url;
+      imagem.alt = String(academia.nome || "Academia");
+      imagem.loading = "lazy";
+      galeriaEl.appendChild(imagem);
+    });
   } else {
     document.getElementById("secaoGaleria").style.display = "none";
   }

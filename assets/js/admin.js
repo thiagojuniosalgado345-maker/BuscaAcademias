@@ -176,9 +176,26 @@ function mostrarLogin() {
 }
 
 async function mostrarPainel(usuario) {
+  let usuarioAtual = usuario;
+
+  // A role fica em app_metadata (não editável pelo usuário). Atualiza o JWT
+  // uma vez para aceitar a role que foi atribuída no servidor.
+  if (!usuarioAtual || usuarioAtual.app_metadata?.role !== "admin") {
+    const { data, error } = await supabaseClient.auth.refreshSession();
+    if (!error && data && data.user) usuarioAtual = data.user;
+  }
+
+  if (!usuarioAtual || usuarioAtual.app_metadata?.role !== "admin") {
+    await supabaseClient.auth.signOut();
+    mostrarLogin();
+    $("loginErro").textContent = "Esta conta não tem permissão de administrador no BuscaAcademias.";
+    return;
+  }
+
+  $("loginErro").textContent = "";
   $("telaLogin").hidden = true;
   $("telaPainel").hidden = false;
-  $("usuarioLogado").textContent = usuario && usuario.email ? usuario.email : "";
+  $("usuarioLogado").textContent = usuarioAtual.email || "";
   await carregarLista();
 }
 
@@ -238,7 +255,7 @@ function pendenciasDaAcademia(a) {
   const p = [];
   if (!a.foto) p.push("sem foto");
   if (!a.logo) p.push("sem logo");
-  if (a.latitude == null || a.longitude == null) p.push("sem localização");
+  if (a.latitude == null || a.longitude == null) p.push(a.maps_url ? "sem pino exato no mapa (Maps disponível)" : "sem localização");
   if (!temHorario(a.horarios)) p.push("sem horários");
   if (!a.whatsapp) p.push("sem WhatsApp");
   if (!a.endereco) p.push("sem endereço");
@@ -257,26 +274,44 @@ function nomeDaCidade(slug) {
 
 function renderizarLista() {
   const termo = $("filtroLista").value.trim().toLowerCase();
-  const filtradas = todasAcademias.filter((a) =>
-    !termo ||
-    `${a.nome} ${a.bairro || ""} ${nomeDaCidade(a.cidade)}`.toLowerCase().includes(termo)
-  );
+  const status = $("filtroStatus").value;
+  const rascunhos = todasAcademias.filter((a) => a.publicado !== true).length;
+  const publicadas = todasAcademias.length - rascunhos;
+
+  const filtradas = todasAcademias.filter((a) => {
+    const statusOk =
+      status === "todos" ||
+      (status === "rascunhos" && a.publicado !== true) ||
+      (status === "publicadas" && a.publicado === true);
+    const textoOk =
+      !termo ||
+      `${a.nome} ${a.bairro || ""} ${nomeDaCidade(a.cidade)}`.toLowerCase().includes(termo);
+    return statusOk && textoOk;
+  });
 
   const comPendencias = todasAcademias.filter((a) => pendenciasDaAcademia(a).length > 0).length;
   $("resumoLista").textContent = todasAcademias.length
-    ? `${todasAcademias.length} academia(s) cadastrada(s) · ${comPendencias} com informações faltando`
-    : "Nenhuma academia encontrada. Se você esperava ver as suas, confirme que rodou o admin-setup.sql.";
+    ? `${todasAcademias.length} cadastrada(s) · ${rascunhos} rascunho(s) aguardando revisão · ${publicadas} publicada(s) · ${comPendencias} com informações faltando`
+    : "Nenhuma academia encontrada. Confira a conexão e as permissões do Supabase.";
 
   if (filtradas.length === 0) {
-    $("listaAdmin").innerHTML = `<p class="vazio">${todasAcademias.length ? "Nada encontrado para essa busca." : "Clique em “Nova academia” para começar."}</p>`;
+    const vazio =
+      status === "rascunhos" ? "Nenhum rascunho aguardando revisão." :
+      status === "publicadas" ? "Nenhuma academia publicada." :
+      (todasAcademias.length ? "Nada encontrado para essa busca." : "Clique em “Nova academia” para começar.");
+    $("listaAdmin").innerHTML = `<p class="vazio">${vazio}</p>`;
     return;
   }
 
   $("listaAdmin").innerHTML = filtradas.map((a) => {
     const pendencias = pendenciasDaAcademia(a);
-    const chips = pendencias.length
+    const statusPublicacao = a.publicado
+      ? `<span class="chip completo">✓ publicado no site</span>`
+      : `<span class="chip">rascunho · não aparece no site</span>`;
+    const chipsPendencias = pendencias.length
       ? pendencias.map((p) => `<span class="chip">${escaparHtml(p)}</span>`).join("")
       : `<span class="chip completo">✓ cadastro completo</span>`;
+    const chips = statusPublicacao + chipsPendencias;
     const nota = a.avaliacao != null && a.numero_avaliacoes
       ? ` · ⭐ ${Number(a.avaliacao).toFixed(1).replace(".", ",")} (${a.numero_avaliacoes})`
       : "";
@@ -290,8 +325,8 @@ function renderizarLista() {
           <div class="chips">${chips}</div>
         </div>
         <div class="linhaAcoes">
-          <a class="btn btnSecundario btnPequeno" href="academia.html?id=${a.id}" target="_blank">Ver página</a>
-          <button type="button" class="btn btnSecundario btnPequeno" data-acao="editar" data-id="${a.id}">Editar</button>
+          <a class="btn btnSecundario btnPequeno" href="academia.html?id=${a.id}" target="_blank" rel="noopener noreferrer">Ver página</a>
+          <button type="button" class="btn btnSecundario btnPequeno" data-acao="editar" data-id="${a.id}">Revisar / editar</button>
           <button type="button" class="btn btnPerigo btnPequeno" data-acao="excluir" data-id="${a.id}">Excluir</button>
         </div>
       </article>`;
@@ -411,6 +446,7 @@ function abrirFormulario(academia) {
   $("f_nome").value = a.nome || "";
   $("f_bairro").value = a.bairro || "";
   $("f_endereco").value = a.endereco || "";
+  $("f_publicado").value = a.publicado === true ? "true" : "false";
   $("f_whatsapp").value = a.whatsapp || "";
   $("f_instagram").value = a.instagram || "";
   $("f_site").value = a.site || "";
@@ -730,6 +766,7 @@ function lerFormulario() {
   const registro = {
     cidade,
     nome,
+    publicado: $("f_publicado").value === "true",
     bairro: $("f_bairro").value.trim() || null,
     endereco: $("f_endereco").value.trim() || null,
     whatsapp: whatsapp || null,
@@ -763,6 +800,23 @@ async function salvarAcademia(evento) {
   if (erros.length) {
     mostrarMensagemForm(erros.join(" "), "erro");
     return;
+  }
+
+  // Publicação responsável: exige endereço e link de localização verificável.
+  // Coordenadas exatas são importantes para os pinos do mapa, mas sua ausência
+  // não deve ocultar um estabelecimento cujo endereço e rota no Maps estão disponíveis.
+  const publicandoAgora = registro.publicado && (!editando || editando.publicado !== true);
+  if (publicandoAgora) {
+    const faltantes = [];
+    if (!String(registro.endereco || "").trim()) faltantes.push("endereço completo");
+    if (!/^https?:\/\//i.test(String(registro.maps_url || ""))) faltantes.push("link de localização no Maps");
+    if (faltantes.length) {
+      mostrarMensagemForm(
+        "Antes de publicar, complete e confira: " + faltantes.join(" e ") + ".",
+        "erro"
+      );
+      return;
+    }
   }
 
   salvando = true;
@@ -861,6 +915,7 @@ function ligarEventos() {
   $("btnSair").addEventListener("click", sair);
   $("btnNova").addEventListener("click", () => abrirFormulario(null));
   $("filtroLista").addEventListener("input", renderizarLista);
+  $("filtroStatus").addEventListener("change", renderizarLista);
 
   $("listaAdmin").addEventListener("click", (evento) => {
     const botao = evento.target.closest("button[data-acao]");
