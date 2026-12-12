@@ -1,7 +1,7 @@
 /*
   academias.js — lógica das páginas de listagem de academias por cidade.
-  Depende de academias-data.js (ACADEMIAS_POR_CIDADE) e site.js já
-  carregados antes.
+  Depende da biblioteca Supabase JS e de site.js já carregadas antes.
+  Os registros publicados são consultados diretamente no Supabase.
 
   Cada página de cidade precisa ter:
   <body data-cidade="montes-claros">
