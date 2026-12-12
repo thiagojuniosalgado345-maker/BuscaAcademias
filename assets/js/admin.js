@@ -898,6 +898,7 @@ function ligarEventos() {
   $("btnSair").addEventListener("click", sair);
   $("btnNova").addEventListener("click", () => abrirFormulario(null));
   $("filtroLista").addEventListener("input", renderizarLista);
+  $("filtroStatus").addEventListener("change", renderizarLista);
 
   $("listaAdmin").addEventListener("click", (evento) => {
     const botao = evento.target.closest("button[data-acao]");
