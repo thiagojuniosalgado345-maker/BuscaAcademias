@@ -117,7 +117,7 @@ Os perfis Instagram só são apresentados como oficiais quando há correspondên
 
 ### Fontes e cautela de localização
 
-As fotos novas foram obtidas de galerias públicas associadas a unidades específicas, incluindo páginas oficiais de parceiros Wellhub/TotalPass e páginas de diretórios locais. A associação foi feita por nome comercial e endereço/número; a fonte foi registrada em `origem_dados` no cadastro. As fotos de diretórios não devem ser descritas como material oficial da própria academia.
+As fotos novas foram obtidas de galerias públicas associadas a unidades específicas, incluindo páginas oficiais de parceiros Wellhub/TotalPass e páginas de diretórios locais. A associação foi feita por nome comercial e endereço/número; a fonte foi registrada em `origem_dados` no cadastro. As fotos de diretórios não devem ser descritas como material oficial da própria academia. A disponibilidade pública do arquivo não comprova licença de republicação: antes de uso comercial, confirme os termos do parceiro/diretório ou obtenha autorização da academia. O ideal é substituir progressivamente por fotos fornecidas diretamente pelas unidades.
 
 Três coordenadas foram acrescentadas individualmente após cruzar endereço e fonte:
 - Panobianco — Rua Mestre Janjão, 300, Montes Claros.
