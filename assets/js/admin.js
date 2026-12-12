@@ -274,18 +274,32 @@ function nomeDaCidade(slug) {
 
 function renderizarLista() {
   const termo = $("filtroLista").value.trim().toLowerCase();
-  const filtradas = todasAcademias.filter((a) =>
-    !termo ||
-    `${a.nome} ${a.bairro || ""} ${nomeDaCidade(a.cidade)}`.toLowerCase().includes(termo)
-  );
+  const status = $("filtroStatus").value;
+  const rascunhos = todasAcademias.filter((a) => a.publicado !== true).length;
+  const publicadas = todasAcademias.length - rascunhos;
+
+  const filtradas = todasAcademias.filter((a) => {
+    const statusOk =
+      status === "todos" ||
+      (status === "rascunhos" && a.publicado !== true) ||
+      (status === "publicadas" && a.publicado === true);
+    const textoOk =
+      !termo ||
+      `${a.nome} ${a.bairro || ""} ${nomeDaCidade(a.cidade)}`.toLowerCase().includes(termo);
+    return statusOk && textoOk;
+  });
 
   const comPendencias = todasAcademias.filter((a) => pendenciasDaAcademia(a).length > 0).length;
   $("resumoLista").textContent = todasAcademias.length
-    ? `${todasAcademias.length} academia(s) cadastrada(s) · ${comPendencias} com informações faltando`
-    : "Nenhuma academia encontrada. Se você esperava ver as suas, confirme que rodou o admin-setup.sql.";
+    ? `${todasAcademias.length} cadastrada(s) · ${rascunhos} rascunho(s) aguardando revisão · ${publicadas} publicada(s) · ${comPendencias} com informações faltando`
+    : "Nenhuma academia encontrada. Confira a conexão e as permissões do Supabase.";
 
   if (filtradas.length === 0) {
-    $("listaAdmin").innerHTML = `<p class="vazio">${todasAcademias.length ? "Nada encontrado para essa busca." : "Clique em “Nova academia” para começar."}</p>`;
+    const vazio =
+      status === "rascunhos" ? "Nenhum rascunho aguardando revisão." :
+      status === "publicadas" ? "Nenhuma academia publicada." :
+      (todasAcademias.length ? "Nada encontrado para essa busca." : "Clique em “Nova academia” para começar.");
+    $("listaAdmin").innerHTML = `<p class="vazio">${vazio}</p>`;
     return;
   }
 
@@ -311,8 +325,8 @@ function renderizarLista() {
           <div class="chips">${chips}</div>
         </div>
         <div class="linhaAcoes">
-          <a class="btn btnSecundario btnPequeno" href="academia.html?id=${a.id}" target="_blank">Ver página</a>
-          <button type="button" class="btn btnSecundario btnPequeno" data-acao="editar" data-id="${a.id}">Editar</button>
+          <a class="btn btnSecundario btnPequeno" href="academia.html?id=${a.id}" target="_blank" rel="noopener noreferrer">Ver página</a>
+          <button type="button" class="btn btnSecundario btnPequeno" data-acao="editar" data-id="${a.id}">Revisar / editar</button>
           <button type="button" class="btn btnPerigo btnPequeno" data-acao="excluir" data-id="${a.id}">Excluir</button>
         </div>
       </article>`;
