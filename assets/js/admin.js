@@ -255,7 +255,7 @@ function pendenciasDaAcademia(a) {
   const p = [];
   if (!a.foto) p.push("sem foto");
   if (!a.logo) p.push("sem logo");
-  if (a.latitude == null || a.longitude == null) p.push("sem localização");
+  if (a.latitude == null || a.longitude == null) p.push(a.maps_url ? "sem pino exato no mapa (Maps disponível)" : "sem localização");
   if (!temHorario(a.horarios)) p.push("sem horários");
   if (!a.whatsapp) p.push("sem WhatsApp");
   if (!a.endereco) p.push("sem endereço");
@@ -802,13 +802,14 @@ async function salvarAcademia(evento) {
     return;
   }
 
-  // A aprovação é deliberada: um rascunho só pode ser publicado depois
-  // que endereço e coordenadas tiverem sido conferidos no painel.
+  // Publicação responsável: exige endereço e link de localização verificável.
+  // Coordenadas exatas são importantes para os pinos do mapa, mas sua ausência
+  // não deve ocultar um estabelecimento cujo endereço e rota no Maps estão disponíveis.
   const publicandoAgora = registro.publicado && (!editando || editando.publicado !== true);
   if (publicandoAgora) {
     const faltantes = [];
     if (!String(registro.endereco || "").trim()) faltantes.push("endereço completo");
-    if (registro.latitude == null || registro.longitude == null) faltantes.push("latitude e longitude");
+    if (!/^https?:\/\//i.test(String(registro.maps_url || ""))) faltantes.push("link de localização no Maps");
     if (faltantes.length) {
       mostrarMensagemForm(
         "Antes de publicar, complete e confira: " + faltantes.join(" e ") + ".",
