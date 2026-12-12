@@ -4,6 +4,7 @@ import os
 import re
 import time
 import unicodedata
+from difflib import SequenceMatcher
 from datetime import datetime, timezone
 
 import requests
@@ -16,6 +17,7 @@ import requests
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
 DRY_RUN = os.getenv("DRY_RUN", "true").lower() == "true"
+CRIAR_NOVOS_RASCUNHOS = os.getenv("CRIAR_NOVOS_RASCUNHOS", "true").lower() == "true"
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 RELATORIO_PATH = "relatorio-openstreetmap.csv"
@@ -96,6 +98,80 @@ def normalizar(texto):
 def vazio(valor):
 
     return valor is None or valor == "" or valor == []
+
+
+def normalizar_tokens_endereco(texto):
+    texto = unicodedata.normalize("NFKD", str(texto or ""))
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    tokens = re.findall(r"[a-z0-9]+", texto.lower())
+    tipos = {
+        "rua", "r", "avenida", "av", "alameda", "al", "travessa", "tv",
+        "rodovia", "rod", "estrada", "est", "praca", "pr", "bairro",
+        "numero", "n", "no", "loja", "sala", "andar", "bloco"
+    }
+    return {token for token in tokens if token not in tipos and not token.isdigit()}
+
+
+def endereco_coincide(registro, dados):
+    """
+    Vincula um ponto OSM ao cadastro só quando número e nome da via
+    coincidem. Bairro ou centro municipal não são usados como coordenada.
+    """
+    numero = re.sub(r"\D", "", str(dados.get("_osm_numero") or ""))
+    via_osm = dados.get("_osm_rua") or dados.get("endereco") or ""
+    via_catalogo = registro.get("endereco") or ""
+
+    if not numero or not via_catalogo or not via_osm:
+        return False
+
+    numeros_catalogo = {
+        re.sub(r"\D", "", item)
+        for item in re.findall(r"\b\d+[A-Za-z]?\b", via_catalogo)
+    }
+    if numero not in numeros_catalogo:
+        return False
+
+    tokens_osm = normalizar_tokens_endereco(via_osm)
+    tokens_catalogo = normalizar_tokens_endereco(via_catalogo)
+    if not tokens_osm or not tokens_catalogo:
+        return False
+
+    sobreposicao = len(tokens_osm & tokens_catalogo) / min(
+        len(tokens_osm), len(tokens_catalogo)
+    )
+    return sobreposicao >= 0.75
+
+
+def nome_coincide(registro, dados):
+    nome_atual = normalizar(str(registro.get("nome") or ""))
+    nome_osm = normalizar(str(dados.get("nome") or ""))
+    if not nome_atual or not nome_osm:
+        return False
+    return nome_atual == nome_osm or SequenceMatcher(None, nome_atual, nome_osm).ratio() >= 0.82
+
+
+def normalizar_url_instagram(valor):
+    texto = str(valor or "").strip()
+    if not texto:
+        return ""
+    texto = texto.replace(" ", "")
+    if texto.startswith("@"):
+        usuario = texto.lstrip("@")
+        return f"https://www.instagram.com/{usuario}/" if re.fullmatch(r"[A-Za-z0-9._]{1,30}", usuario) else ""
+    if re.fullmatch(r"[A-Za-z0-9._]{1,30}", texto):
+        return f"https://www.instagram.com/{texto}/"
+    if not texto.startswith(("https://", "http://")):
+        texto = "https://" + texto
+    if not re.match(r"^https?://(www\\.)?instagram\\.com/", texto, re.I):
+        return ""
+    return texto
+
+
+def url_imagem_osm(valor):
+    texto = str(valor or "").strip()
+    if not re.match(r"^https://", texto, re.I):
+        return ""
+    return texto
 
 
 # ==========================================
@@ -254,6 +330,11 @@ def organizar_academia(elemento, cidade):
             if item.strip()
         ]
 
+    instagram = normalizar_url_instagram(
+        tags.get("contact:instagram") or tags.get("instagram") or ""
+    )
+    foto = url_imagem_osm(tags.get("image") or tags.get("photo") or "")
+
     return {
 
         "osm_type": elemento["type"],
@@ -269,6 +350,11 @@ def organizar_academia(elemento, cidade):
         "longitude": float(longitude),
 
         "site": site,
+        "instagram": instagram,
+        "foto": foto,
+
+        "_osm_rua": rua,
+        "_osm_numero": numero,
 
         "whatsapp": whatsapp,
         "telefone": telefone,
@@ -303,7 +389,7 @@ def buscar_cadastradas(slug):
         params={
             "select": (
                 "id,cidade,nome,bairro,endereco,latitude,"
-                "longitude,site,whatsapp,telefone,categoria,modalidades,maps_url,"
+                "longitude,site,instagram,foto,whatsapp,telefone,categoria,modalidades,maps_url,"
                 "osm_type,osm_id,origem_dados"
             ),
             "cidade": f"eq.{slug}",
@@ -349,6 +435,8 @@ def atualizar_registro(registro, dados, cadastro_manual=False):
             "latitude",
             "longitude",
             "site",
+            "instagram",
+            "foto",
             "whatsapp",
             "telefone",
             "categoria",
@@ -363,8 +451,14 @@ def atualizar_registro(registro, dados, cadastro_manual=False):
             if vazio(registro.get(campo)) and not vazio(valor):
                 atualizacao[campo] = valor
 
+        nota_osm = (
+            "OpenStreetMap vinculado por coincidência de nome e endereço "
+            "com número da via; coordenadas preenchidas a partir do objeto cartográfico."
+        )
+        origem_anterior = str(registro.get("origem_dados") or "").strip()
         atualizacao["origem_dados"] = (
-            "Cadastro manual vinculado ao OpenStreetMap"
+            f"{origem_anterior} | {nota_osm}".strip(" |")
+            if origem_anterior else nota_osm
         )
 
     else:
@@ -379,6 +473,8 @@ def atualizar_registro(registro, dados, cadastro_manual=False):
             "latitude",
             "longitude",
             "site",
+            "instagram",
+            "foto",
             "whatsapp",
             "telefone",
             "categoria",
@@ -433,11 +529,15 @@ def inserir_academia(dados):
     # Não usar UPSERT aqui: em uma colisão concorrente, merge-duplicates
     # poderia sobrescrever campos administrativos, inclusive publicado=true.
     # Uma colisão é interrompida para revisão, sem alterar o registro existente.
+    dados_para_gravar = {
+        chave: valor for chave, valor in dados.items()
+        if not chave.startswith("_")
+    }
     resposta = supabase_request(
         "POST",
         "academias",
         extra_headers={"Prefer": "return=representation"},
-        json=dados
+        json=dados_para_gravar
     )
 
     retornados = resposta.json()
@@ -546,62 +646,78 @@ def importar_cidade(cidade):
             atualizadas += 1
             continue
 
-        # 2. Procurar cadastro manual com o mesmo nome.
+        # 2. Procurar unidade cadastrada usando nome + rua + número.
+        # Nome isolado não basta: redes podem ter filiais com a mesma marca.
 
         mesmos_nomes = [
             r for r in cadastradas
-            if normalizar(r["nome"]) == normalizar(dados["nome"])
+            if normalizar(str(r.get("nome") or "")) == normalizar(dados["nome"])
+        ]
+        correspondencias = [
+            r for r in cadastradas
+            if nome_coincide(r, dados) and endereco_coincide(r, dados)
         ]
 
-        if len(mesmos_nomes) == 1:
-
-            existente = mesmos_nomes[0]
-
+        if len(correspondencias) == 1:
+            existente = correspondencias[0]
             if not existente.get("osm_id"):
-
                 atualizar_registro(
                     existente,
                     dados,
                     cadastro_manual=True
                 )
-
                 existente["osm_type"] = dados["osm_type"]
                 existente["osm_id"] = dados["osm_id"]
-
                 por_osm[chave] = existente
-
                 RELATORIO.append({
                     "cidade": cidade["nome"],
                     "nome": dados["nome"],
                     "osm_type": dados["osm_type"],
                     "osm_id": dados["osm_id"],
                     "resultado": "simulada_vinculacao" if DRY_RUN else "vinculada",
-                    "motivo": "Cadastro manual vinculado ao identificador OSM",
+                    "motivo": "Nome, rua e número coincidem; campos vazios completados.",
                 })
                 vinculadas += 1
                 continue
 
-        # 3. Não duplicar nomes ambíguos.
-
-        if mesmos_nomes:
-
-            print(
-                "Revisão necessária: nome já cadastrado -",
-                dados["nome"]
+        # Sinais de correspondência parcial ou endereço conflitante exigem
+        # revisão humana. Não associar pino a filial diferente.
+        sinais_nome = mesmos_nomes or [
+            r for r in cadastradas if nome_coincide(r, dados)
+        ]
+        sinais_endereco = [
+            r for r in cadastradas if endereco_coincide(r, dados)
+        ]
+        if sinais_nome or sinais_endereco:
+            motivo = (
+                "Nome ou endereço sugerem a mesma unidade, mas não houve "
+                "correspondência inequívoca entre nome, rua e número."
             )
-
             RELATORIO.append({
                 "cidade": cidade["nome"],
                 "nome": dados["nome"],
                 "osm_type": dados["osm_type"],
                 "osm_id": dados["osm_id"],
                 "resultado": "revisao_manual",
-                "motivo": "Nome já existe em mais de um cadastro; não foi criada duplicata",
+                "motivo": motivo,
             })
             ignoradas += 1
             continue
 
-        # 4. Cadastrar academia nova.
+        # 3. Em execução de enriquecimento, não cria fichas novas.
+        if not CRIAR_NOVOS_RASCUNHOS:
+            RELATORIO.append({
+                "cidade": cidade["nome"],
+                "nome": dados["nome"],
+                "osm_type": dados["osm_type"],
+                "osm_id": dados["osm_id"],
+                "resultado": "sem_correspondencia_inequivoca",
+                "motivo": "Sem cadastro com nome + endereço compatíveis; não houve alteração.",
+            })
+            ignoradas += 1
+            continue
+
+        # 4. Cadastrar academia nova como rascunho.
 
         inserir_academia(dados)
         RELATORIO.append({
